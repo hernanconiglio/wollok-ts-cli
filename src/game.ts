@@ -6,7 +6,7 @@ import logger from 'loglevel'
 import { join } from 'path'
 import { Server } from 'socket.io'
 import { GAME_MODULE, Interpreter, RuntimeObject, WollokException } from 'wollok-ts'
-import { Asset, boardState, buildKeyPressEvent, buildKeyReleaseEvent, queueEvent, SoundState, soundState, VisualState, visualState } from 'wollok-web-tools/dist/game/utils.js'
+import { Asset, boardState, buildKeyPressEvent, buildKeyReleaseEvent, queueEvent, SoundState, soundState, VisualState, visualState, buildClickEvent, buildDoubleClickEvent, isMouseEnabled, updateMousePosition } from 'wollok-web-tools/dist/game/utils.js'
 import { DummyProfiler, EventProfiler, TimeMeasurer } from './time-measurer.js'
 import { imageIcon, DynamicDiagramClient, ENTER, failureDescription, folderIcon, gameIcon, getSoundsFolder, isValidImage, isValidSound, publicPath, successDescription, valueDescription, boardIcon, soundIcon, keyboardIcon } from './utils.js'
 
@@ -50,6 +50,18 @@ export const eventsFor = (io: Server, interpreter: Interpreter, dynamicDiagramCl
     socket.on('keyReleased', (events: string[]) => {
       logger.debug(`${keyboardIcon} Key realeased: ${JSON.stringify(events, null, 2)}`)
       queueEvent(interpreter as any, ...events.map(code => buildKeyReleaseEvent(interpreter as any, code)))
+    })
+
+    socket.on('mouseClicked', ({ x, y }: { x: number; y: number }) => {
+      logger.debug(`Mouse clicked at (${x}, ${y})`)
+      updateMousePosition(interpreter as any, x, y)
+      queueEvent(interpreter as any, buildClickEvent(interpreter as any))
+    })
+
+    socket.on('mouseDoubleClicked', ({ x, y }: { x: number; y: number }) => {
+      logger.debug(`Mouse double-clicked at (${x}, ${y})`)
+      updateMousePosition(interpreter as any, x, y)
+      queueEvent(interpreter as any, buildDoubleClickEvent(interpreter as any))
     })
 
     const gameSingleton = interpreter.object(GAME_MODULE)
@@ -120,6 +132,7 @@ const draw = (interpreter: Interpreter, io: Server) => {
     io.emit('visuals', visuals)
     const sounds = getSounds(game)
     io.emit('sounds', sounds)
+    io.emit('mouseEnabled', isMouseEnabled(interpreter as any))
   } catch (error: any) {
     logger.error(failureDescription(error instanceof WollokException ? error.message : 'Exception while executing the program'))
     const debug = logger.getLevel() <= logger.levels.DEBUG

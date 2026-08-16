@@ -6,9 +6,9 @@ import logger from 'loglevel'
 import { join } from 'path'
 import { Server } from 'socket.io'
 import { GAME_MODULE, Interpreter, RuntimeObject, WollokException } from 'wollok-ts'
-import { Asset, boardState, buildKeyPressEvent, buildKeyReleaseEvent, queueEvent, SoundState, soundState, VisualState, visualState, buildClickEvent, buildDoubleClickEvent, isMouseEnabled, updateMousePosition } from 'wollok-web-tools/dist/game/utils.js'
+import { Asset, boardState, buildKeyPressEvent, buildKeyReleaseEvent, queueEvent, SoundState, soundState, VisualState, visualState, buildClickEvent, buildDoubleClickEvent, isMouseEnabled, updateMousePosition, buildRightClickEvent, buildMouseDownEvent, buildMouseUpEvent, buildMouseMoveEvent, mouseImage } from 'wollok-web-tools/dist/game/utils.js'
 import { DummyProfiler, EventProfiler, TimeMeasurer } from './time-measurer.js'
-import { imageIcon, DynamicDiagramClient, ENTER, failureDescription, folderIcon, gameIcon, getSoundsFolder, isValidImage, isValidSound, publicPath, successDescription, valueDescription, boardIcon, soundIcon, keyboardIcon } from './utils.js'
+import { imageIcon, DynamicDiagramClient, ENTER, failureDescription, folderIcon, gameIcon, getSoundsFolder, isValidImage, isValidSound, publicPath, successDescription, valueDescription, boardIcon, soundIcon, keyboardIcon} from './utils.js'
 
 const { bold } = chalk
 
@@ -62,6 +62,26 @@ export const eventsFor = (io: Server, interpreter: Interpreter, dynamicDiagramCl
       logger.debug(`Mouse double-clicked at (${x}, ${y})`)
       updateMousePosition(interpreter as any, x, y)
       queueEvent(interpreter as any, buildDoubleClickEvent(interpreter as any))
+    })
+
+    socket.on('mouseRightClicked', ({ x, y }: { x: number; y: number }) => {
+      updateMousePosition(interpreter as any, x, y)
+      queueEvent(interpreter as any, buildRightClickEvent(interpreter as any))
+    })
+
+    socket.on('mousePressed', ({ x, y }: { x: number; y: number }) => {
+      updateMousePosition(interpreter as any, x, y)
+      queueEvent(interpreter as any, buildMouseDownEvent(interpreter as any))
+    })
+
+    socket.on('mouseReleased', ({ x, y }: { x: number; y: number }) => {
+      updateMousePosition(interpreter as any, x, y)
+      queueEvent(interpreter as any, buildMouseUpEvent(interpreter as any))
+    })
+
+    socket.on('mouseMoved', ({ x, y }: { x: number; y: number }) => {
+      updateMousePosition(interpreter as any, x, y)
+      queueEvent(interpreter as any, buildMouseMoveEvent(interpreter as any))
     })
 
     const gameSingleton = interpreter.object(GAME_MODULE)
@@ -133,6 +153,7 @@ const draw = (interpreter: Interpreter, io: Server) => {
     const sounds = getSounds(game)
     io.emit('sounds', sounds)
     io.emit('mouseEnabled', isMouseEnabled(interpreter as any))
+    io.emit('mouseImage', mouseImage(interpreter as any))
   } catch (error: any) {
     logger.error(failureDescription(error instanceof WollokException ? error.message : 'Exception while executing the program'))
     const debug = logger.getLevel() <= logger.levels.DEBUG

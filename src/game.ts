@@ -6,7 +6,7 @@ import logger from 'loglevel'
 import { join } from 'path'
 import { Server } from 'socket.io'
 import { GAME_MODULE, Interpreter, RuntimeObject, WollokException } from 'wollok-ts'
-import { Asset, boardState, buildDoubleClickedEvent, buildKeyPressEvent, buildKeyReleaseEvent, buildMouseClickedEvent, buildMouseEvent, isMouseEvent, mouseImage, MouseEventName, Position, queueEvent, SoundState, soundState, updateMousePosition, VisualState, visualState } from 'wollok-web-tools/dist/game/utils.js'
+import { Asset, boardState, buildDoubleClickedEvent, buildKeyPressEvent, buildKeyReleaseEvent, buildMouseClickedEvent, buildMouseEvent, buildMouseLookEvent, isMouseEvent, mouseImage, MouseEventName, Position, queueEvent, SoundState, soundState, updateMousePosition, VisualState, visualState } from 'wollok-web-tools/dist/game/utils.js'
 import { DummyProfiler, EventProfiler, TimeMeasurer } from './time-measurer.js'
 import { boardIcon, DynamicDiagramClient, ENTER, failureDescription, folderIcon, gameIcon, getSoundsFolder, imageIcon, isValidImage, isValidSound, keyboardIcon, loopIcon, mouseIcon, publicPath, soundIcon, successDescription, valueDescription } from './utils.js'
 
@@ -56,6 +56,13 @@ export const eventsFor = (io: Server, interpreter: Interpreter, dynamicDiagramCl
       logger.debug(`${mouseIcon} Click: ${JSON.stringify(position, null, 2)}`)
       updateMousePosition(interpreter as any, position)
       queueEvent(interpreter as any, buildMouseClickedEvent(interpreter as any, position))
+    })
+
+    // First-person (3D) view: horizontal mouse movement while the pointer is captured
+    socket.on('mouselook', (dx: number) => {
+      if (typeof dx !== 'number' || !Number.isFinite(dx)) return // ignore anything the client should not send
+      logger.debug(`${mouseIcon} Mouse look: ${dx}`)
+      queueEvent(interpreter as any, buildMouseLookEvent(interpreter as any, dx))
     })
 
     socket.on('doubleClicked', (position: Position) => {

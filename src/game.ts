@@ -39,6 +39,10 @@ export const initializeGameClient = (project: string, assets: string, host: stri
 }
 
 export const eventsFor = (io: Server, interpreter: Interpreter, dynamicDiagramClient: DynamicDiagramClient, assetFiles: Asset[]): void => {
+  // The interpreter (and its onTick counters) survives browser reloads, so the game time must not
+  // restart from 0 on every connection: otherwise every onTick freezes until the new clock catches up.
+  let gameTimeBeforeConnection = 0
+
   io.on('connection', socket => {
     logger.info(successDescription('New connection!'))
 
@@ -90,10 +94,11 @@ export const eventsFor = (io: Server, interpreter: Interpreter, dynamicDiagramCl
       : new DummyProfiler()
 
     const start = new TimeMeasurer()
+    const gameTime = () => gameTimeBeforeConnection + start.elapsedTime()
     const id = setInterval(() => {
       try {
         profiler.start()
-        interpreter.send('flushEvents', gameSingleton, interpreter.reify(start.elapsedTime()))
+        interpreter.send('flushEvents', gameSingleton, interpreter.reify(gameTime()))
         draw(interpreter, io)
         profiler.stop()
 
@@ -111,6 +116,7 @@ export const eventsFor = (io: Server, interpreter: Interpreter, dynamicDiagramCl
 
     socket.on('disconnect', () => {
       clearInterval(id)
+      gameTimeBeforeConnection = gameTime()
       logger.info(successDescription('Game closed'))
     })
 

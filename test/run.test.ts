@@ -252,7 +252,20 @@ describe('testing run', () => {
       clientSocket.emit('keyReleased', ['keyA'])
       clientSocket.emit('mouseClicked', { x: 0, y: 1 })
       clientSocket.emit('doubleClicked', { x: 1, y: 2 })
+      clientSocket.emit('mouseEvent', { event: 'leftpress', position: { x: 1, y: 1 } })
+      clientSocket.emit('mouseEvent', { event: 'leftrelease', position: { x: 1, y: 1 } })
+      clientSocket.emit('mouseEvent', { event: 'rightclick', position: { x: 2, y: 2 } })
+      clientSocket.emit('mouseEvent', { event: 'mousemove', position: { x: 3, y: 3 } })
+      clientSocket.emit('mouseEvent', { event: 'notAMouseEvent', position: { x: 3, y: 3 } })
       // TODO: Expectations
+      clientSocket.close()
+    })
+
+    it('should send the custom mouse pointer (none by default)', { timeout: 2 * 5000, retry: 2 }, async () => {
+      const clientSocket = connectClient(8787)
+      await runProgram('basic-game', 8787)
+      const mouseImage = await received(clientSocket, 'mouseImage')
+      expect(mouseImage).toBeNull()
       clientSocket.close()
     })
 
